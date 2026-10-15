@@ -7,14 +7,13 @@ This repository is a fork of upstream `es`; `master` is the working branch.
 
 - [x] Commit `share/capture.es` and `test/tests/capture.es` after a clean out-of-tree build and full suite pass (54/54) (done 2026-10-14 16:50 EDT).
 - [x] Mechatron Prime CI passes on e40377f (badge PASSING); coverage gaps reported to mechatron-prime; es-shell declared Linux-only for now (done 2026-10-14 19:40 EDT).
-- [ ] Draft (do not post) a comment closing XS issue #18: thank the modernization work, decline XS maintenance, point to varehus/XS.
+- [x] Posted the reviewed comment closing XS issue #18 (declined XS maintenance, pointed to varehus/XS) and closed it as not planned (done 2026-10-14 20:12 EDT).
 - [ ] Add top-level `./build` and `./test` wrappers that run through `nix develop -c` and build out of tree (the shared checkout currently mixes macOS arm64 and Linux x86-64 objects, which breaks `make`).
 - [ ] Investigate and harden against host `AWK` overrides (e.g., `frawk`) in non-Nix local workflows.
 - [ ] Make `share/capture.es` run its helper with `bash -c` instead of `bash -lc`, so the login profile cannot leak stderr noise or state into captures (prove with a failing test using a noisy temporary HOME).
 
 ## Recently completed
 
-- [x] Add `flake.nix` + `flake.lock` for reproducible local development (completed 2026-02-18 09:57 EST).
 - [x] Expose a real Nix package/check output for `es` so CI and Garnix can build it (completed 2026-02-18 09:57 EST).
 - [x] Add GitHub Actions workflow with downloadable build artifacts across Linux/macOS architectures (completed 2026-02-18 09:57 EST).
 - [x] Add `garnix.yaml` and README badges for GitHub Actions + Garnix status (completed 2026-02-18 09:57 EST).
