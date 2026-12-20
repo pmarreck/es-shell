@@ -1,5 +1,7 @@
 // A new Emscripten module and MEMFS for every request. No host mounts.
-self.onmessage = async ({data: source}) => {
+self.onmessage = async ({data: {source,args,stdin,trace}}) => {
+  const input = new TextEncoder().encode(stdin)
+  let offset = 0
   const bytes = new Uint8Array(8192)
   let used = 0, status = 0
   const overflow = new Error('Output or virtual file limit reached.')
@@ -10,8 +12,8 @@ self.onmessage = async ({data: source}) => {
   }
   try {
     await createEs({
-      arguments: ['-pc', source],
-      stdin: () => null, stdout: put, stderr: put,
+      arguments: [trace ? '-pxc' : '-pc', source, '--', ...args],
+      stdin: () => input[offset++] ?? null, stdout: put, stderr: put,
       onExit: code => { status = code },
       preRun: [({FS}) => {
         FS.mkdir('/music')

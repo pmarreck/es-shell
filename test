@@ -2,7 +2,7 @@
 # Execute every suite in the Nix sandbox, even on a warm store.
 cd "$(dirname "$0")" || exit 1
 system=$(nix eval --impure --raw --expr builtins.currentSystem) || exit 1
-for suite in test browser; do
+for suite in test elm browser; do
     check=".#checks.$system.$suite"
     out=$(nix eval --raw "$check.outPath") || exit 1
     flags=()

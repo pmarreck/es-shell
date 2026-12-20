@@ -1,83 +1,88 @@
-const get = id => document.getElementById(id)
-const source = get('source')
-const program = get('program')
-const examples = [...document.querySelectorAll('#examples article')]
-const originals = [get('listing').textContent, ...examples.map(a=>a.querySelector('pre code').textContent), '']
-const drafts = originals.slice()
-const playlistTip = [...get('tip').childNodes]
-function display(live) {
-  for (const id of ['controls','reset','tty','source','hint','program','scratch']) get(id).hidden = !live
-  for (const article of examples) article.querySelector('button').hidden = !live
-  for (const id of ['listing','example','fallback']) get(id).hidden = live
+// Elm owns the page. These ports connect it to the worker and device APIs.
+const byId = id => document.getElementById(id)
+const program = Uint8Array.from(atob(byId('worker').textContent), c => c.charCodeAt(0))
+const url = URL.createObjectURL(new Blob([program], {type:'text/javascript'}))
+customElements.define('es-terminal',EsTerminal)
+const app = Elm.Main.init({node:byId('playground'), flags:JSON.parse(byId('scripts').textContent)})
+const dispatch = event => app.ports.received.send(event)
+let active
+function cancel() {
+  if (!active) return
+  clearTimeout(active.timer)
+  active.worker.terminate()
+  active = null
 }
-function fallback(error) {
-  console.error(error)
-  display(false)
-  get('state').textContent = 'Static example'
+
+function run(id, source, {args,stdin,trace}) {
+  cancel()
+  if (!Array.isArray(args) || args.length>64 || args.some(arg=>typeof arg!=='string') ||
+      typeof stdin!=='string' || typeof trace!=='boolean') throw Error()
+  const extra = args.join('\n') + stdin
+  if (extra.includes('\0') || new TextEncoder().encode(extra).length>4096) throw Error()
+  if (source.includes('\0') || new TextEncoder().encode(source).length > 4096) {
+    dispatch({type:'result',id,status:1,text:'Use at most 4096 UTF-8 bytes with no NUL characters.'})
+    return
+  }
+  const worker = new Worker(url)
+  const finish = (status,text) => {
+    if (active?.worker !== worker) return
+    cancel()
+    dispatch({type:'result',id,status,text})
+  }
+  active = {worker,id,timer:setTimeout(()=>finish(1,'Time limit reached.'),5000)}
+  worker.onmessage = ({data}) => finish(data?.status,data?.text)
+  worker.onerror = event => {
+    event.preventDefault()
+    finish(1,'Interpreter failed. Check the script and try again.')
+  }
+  worker.postMessage({source,args,stdin,trace})
 }
-async function start() {
-  display(true)
-  const tty = await terminal(get('tty'), command => run(command))
-  const runner = session(Uint8Array.from(atob(get('worker').textContent), c => c.charCodeAt(0)), (text,status) => {
-    get('output').textContent = text
-    get('state').textContent = status ? 'Exit '+status : 'Local Wasm'
-    tty.show(text)
-  }, busy => {
-    tty.lock(busy)
-    get('run').hidden = busy
-    get('stop').hidden = !busy
-    if (busy) get('state').textContent = 'Running…'
-  })
-  function run(command='') {
-    window.ready = runner.run(source.value + (command ? '\n'+command : '')).catch(fallback)
-    return window.ready
-  }
-  get('run').onclick = () => run()
-  get('stop').onclick = runner.stop
-  let current = 0
-  function select(index) {
-    drafts[current] = source.value
-    current = program.selectedIndex = index
-    source.value = drafts[index]
-    get('suggest').textContent = index === 0 ? 'echo $#tracks' : 'echo hello'
-    if (index === 0) get('tip').replaceChildren(...playlistTip)
-    else get('tip').textContent = examples[index-1]?.querySelector('p').textContent || 'Try echo hello, then press Run.'
-    get('copy').textContent = 'Copy code'
-    run()
-  }
-  program.onchange = () => select(program.selectedIndex)
-  examples.forEach((article,index) => {
-    article.querySelector('button').onclick = () => {
-      select(index+1)
-      get('demo').scrollIntoView({block:'start'})
-      program.focus({preventScroll:true})
-    }
-  })
-  get('reset').onclick = () => {
-    source.value = originals[current]
-    select(current)
-  }
-  source.oninput = () => { get('copy').textContent = 'Copy code' }
-  source.onkeydown = event => {
-    if ((event.metaKey || event.ctrlKey) && event.key==='Enter') {
-      event.preventDefault()
-      run()
-    }
-  }
-  get('copy').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(source.value)
-      get('copy').textContent = 'Copied'
-    } catch {
-      source.select()
-      get('copy').textContent = 'Press Ctrl/Cmd+C'
-    }
-  }
-  const untouched = document.activeElement === document.body
-  await run()
-  if (untouched && document.activeElement===document.body && !location.hash &&
-      matchMedia('(min-width: 981px)').matches && !matchMedia('(pointer: coarse)').matches) {
-    tty.focus()
+
+async function readScript(id) {
+  const input=byId('file')
+  const file=input.files[0]
+  if (!file) return
+  input.value=''
+  try {
+    if (file.size>4096) throw Error()
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+    if (text.includes('\0')) throw Error()
+    dispatch({type:'file',id,ok:true,text})
+  } catch {
+    dispatch({type:'file',id,ok:false,text:'Choose a UTF-8 script up to 4 KiB without NUL characters.'})
   }
 }
-window.ready = start().catch(fallback)
+
+function perform({type,id,text,options}) {
+  try {
+    if (!Number.isSafeInteger(id) || id < 0 || typeof text !== 'string') throw Error()
+    switch (type) {
+      case 'run': run(id,text,options); break
+      case 'read': readScript(id); break
+      case 'cancel': if (active?.id === id) cancel(); break
+      case 'copy':
+        Promise.resolve().then(()=>navigator.clipboard.writeText(text)).then(
+          ()=>dispatch({type:'copied',id,ok:true}),
+          ()=>dispatch({type:'copied',id,ok:false}))
+        break
+      case 'selectText': byId('source').select(); break
+      case 'focusDemo':
+        byId('demo').scrollIntoView({block:'start'})
+        byId('program').focus({preventScroll:true})
+        break
+      default: throw Error()
+    }
+  } catch {
+    cancel()
+    dispatch({type:'offline',message:'Browser tools unavailable. Reload the page or run es locally.'})
+  }
+}
+
+app.ports.perform.subscribe(perform)
+window.addEventListener('pagehide',event=>{
+  if (event.persisted) return
+  app.ports.perform.unsubscribe(perform)
+  byId('tty')?.dispose()
+  cancel()
+  URL.revokeObjectURL(url)
+})

@@ -22,6 +22,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+      - run: nix build -L --no-link .#checks.x86_64-linux.elm
       - run: nix build -L .#site -o result-site
       - run: nix build -L --no-link .#checks.x86_64-linux.browser
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

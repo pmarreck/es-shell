@@ -22,6 +22,10 @@ Try removing the quotes around `Blue Hour`. You’ll get four calls instead of t
 
 At the browser’s `es >` prompt, type `echo $tracks(3 1)` with the original playlist selected. Press Enter to replay the script and print `Night Drive Blue Hour` after it. Each prompt command starts fresh, so put definitions you want to reuse in the editor.
 
+Try editing a command in place. Type `echo 82 2`, press Left, type `8`, then press Enter. You should see `82 82`. Up and Down walk through recent commands and return you to your draft. The prompt accepts 256 printable ASCII characters. Use the editor for multiline or Unicode scripts.
+
+Open **Script file, arguments and input** to load a local UTF-8 script up to 4 KiB. You can inspect it before you press **Run**. For a quick test, enter `echo $1 $2 <={%read}` in a blank script, put `two words` and `-x` on separate argument lines, then enter `Daybreak` as standard input. The result is `two words -x Daybreak`. The trace checkbox enables the shell’s `-x` flag separately.
+
 ## More examples
 
 ### Number the tracks

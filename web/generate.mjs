@@ -1,11 +1,12 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 
-const [, , interpreter, out] = process.argv
+const [, , interpreter, out, elm] = process.argv
 const read = file => fs.readFileSync(file, 'utf8')
 const md = read('README.md')
 const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const code = s => escape(s).replace(/`([^`]+)`/g,'<code>$1</code>')
+  .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
   .replace(/\[([^\]]+)\]\((https:\/\/[^"\s)]+)\)/g,'<a href="$2">$1</a>')
 const block = language => md.split('```'+language+'\n')[1].split('\n```')[0]
 const section = title => md.split('## '+title+'\n\n')[1].split('\n## ')[0].trim()
@@ -14,9 +15,9 @@ const programs = section('More examples').split(/^### /m).slice(1).map(chunk=>{
   const [title, description, script, output] = chunk.trim().split('\n\n')
   const unfence = (block, language) => {
     assert.ok(block.startsWith('```'+language+'\n') && block.endsWith('\n```'),title)
-    return escape(block.slice(language.length+4,-4))
+    return block.slice(language.length+4,-4)
   }
-  return {title:escape(title),description:code(description),script:unfence(script,'es'),output:unfence(output,'text')}
+  return {title,description,source:unfence(script,'es'),output:unfence(output,'text')}
 })
 assert.equal(programs.length+1,md.match(/^```es$/gm).length)
 const [beforePrompt, , afterPrompt] = section('At the native prompt').split('\n\n')
@@ -35,23 +36,27 @@ const pieces = {
   URL:url, REPO:repo, RECORD:record, STYLE:read('web/page.css'),
   LEAD:code(md.split('\n\n')[1]), SOURCE:escape(block('es')), CONSOLE:escape(block('text')),
   TRY:code(md.match(/^Try removing .+$/m)[0]),
-  HINT:code(md.match(/^At the browser’s .+$/m)[0]),
-  PROGRAMS:programs.map(p=>'<option>'+p.title+'</option>').join(''),
+  HINT:paragraphs(md.match(/^At the browser’s [^]*?(?=\n\n## )/m)[0]),
+  SCRIPTS:JSON.stringify([
+    {title:'Playlist',source:block('es'),description:md.match(/^Try removing .+$/m)[0],output:''},
+    ...programs,
+    {title:'Blank script',source:'',description:'Try echo hello, then press Run.',output:''}
+  ]).replaceAll('<','\\u003c'),
+  ELM:read(elm+'/elm.min.js'),
   EXAMPLES:programs.map(p=>`<article>
-    <h3>${p.title}</h3><p>${p.description}</p>
-    <pre><code>${p.script}</code></pre>
-    <pre><samp>${p.output}</samp></pre>
-    <button hidden aria-label="Load and run: ${p.title}">Load and run ↑</button>
+    <h3>${escape(p.title)}</h3><p>${code(p.description)}</p>
+    <pre><code>${escape(p.source)}</code></pre>
+    <pre><samp>${escape(p.output)}</samp></pre>
   </article>`).join('\n'),
   PROMPT:paragraphs(beforePrompt)+'<pre><code>'+escape(block('console'))+'</code></pre>'+paragraphs(afterPrompt),
   HISTORY:paragraphs(section('History')),
   INSTALL:md.match(/^## (Run it on .+)$/m)[1], BUILD:escape(block('sh')),
-  LICENSE:escape([read('COPYING'),read('package/LICENSE'),read('web/Ghostty-LICENSE'),read(interpreter+'/licenses')].join('\n')),
+  LICENSE:escape([read('COPYING'),read('package/LICENSE'),read('web/Ghostty-LICENSE'),read(elm+'/licenses'),read(interpreter+'/licenses')].join('\n')),
   GHOSTTY:read('package/dist/ghostty-web.umd.cjs'),
   WORKER:Buffer.concat([fs.readFileSync(interpreter+'/es.js'),Buffer.from('\n'+read('web/worker.js'))]).toString('base64'),
   SESSION:read('web/session.js'), APP:read('web/app.js')
 }
-for (const key of ['WORKER','GHOSTTY','SESSION','APP']) assert.doesNotMatch(pieces[key],/<\/script/i)
+for (const key of ['WORKER','GHOSTTY','ELM','SESSION','APP']) assert.doesNotMatch(pieces[key],/<\/script/i)
 const html = read('web/page.html').replace(/@@([A-Z]+)@@/g,(_,key)=>{
   assert.ok(Object.hasOwn(pieces,key),key)
   return pieces[key]

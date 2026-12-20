@@ -5,7 +5,11 @@ This repository is a fork of upstream `es`; `master` is the working branch.
 
 ## Open
 
+- [ ] Replace the es-specific prompt and cursor code with the shared Elm editor and Ghostty renderer. Blocked until xattr_stream publishes tested revisions, licenses and hashes. Pin them in Nix and verify against the es browser checks. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a294eced2d767abe9f8987dc6087aa)
+
 ## Recently completed
+
+- [x] Migrate both interactive README URLs to optimized Elm. Verify the editor, command lifecycle, history, insertion point, cursor pulse, layouts and offline behavior. (impact: 5, exposure: 10, upfront: 7, carrying: 3, id: 01a294ecece2734fb7d0749e65a08067, done: 2026-12-20T15:10:17.478198946-05:00)
 
 - [x] Keep a scrolled terminal in place during mouse selection and verify the copied text. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a294c141d67c20b8965b7cadc93c7a, done: 2026-12-20T14:27:21.188089242-05:00)
 

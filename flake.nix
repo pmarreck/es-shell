@@ -62,6 +62,7 @@
 
 			checks = forAllSystems ({ pkgs, es, pages }: {
 				browser = pages.browser;
+				elm = pages.elm;
 				build = es;
 				# Runs the deterministic es test corpus against the freshly built binary.
 				test = es.overrideAttrs (old: {
