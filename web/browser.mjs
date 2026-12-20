@@ -80,6 +80,19 @@ try{
    const output = () => js('document.querySelector("#output").textContent')
    assert.equal(await output(),initial)
    assert.equal(await js('!!document.querySelector("#tty canvas")'),true)
+   assert.equal(await js(`(() => {
+     const tty=document.querySelector('#tty')
+     const stack=getComputedStyle(tty).getPropertyValue('--mono').trim()
+     return document.fonts.status==='loaded' && stack==='"Berkeley Mono",ui-monospace,monospace'
+       && tty.term.options.fontFamily===stack
+       && [...document.querySelectorAll('code,pre,textarea,select,input,#keys')].every(el=>
+         getComputedStyle(el).fontFamily.replaceAll(', ',',')===stack)
+   })()`),true)
+   assert.equal(await js(`(() => {
+     const credit=document.querySelector('footer a[href="https://usgraphics.com/products/berkeley-mono"]')
+     return credit?.textContent==='Berkeley Mono' && credit.offsetWidth>0 &&
+       credit.getBoundingClientRect().right<=innerWidth && credit.parentNode.textContent.includes('U.S. Graphics Company')
+   })()`),true)
    assert.equal(await js('!!document.activeElement.closest("#tty")'),width>600)
    if (width < 600) assert.equal(await js("window.terminalFocusCount"),0)
    assert.equal(await js('document.documentElement.scrollWidth<=innerWidth'),true)

@@ -15,7 +15,7 @@ class EsTerminal extends HTMLElement {
 
   async connectedCallback() {
     try {
-      await GhosttyWeb.init()
+      await Promise.all([GhosttyWeb.init(),document.fonts.ready])
       if (!this.isConnected) return
       this.listeners = new AbortController()
       this.addEventListener('paste',event=>{
@@ -26,7 +26,7 @@ class EsTerminal extends HTMLElement {
       },{capture:true,signal:this.listeners.signal})
       const term = this.term = new GhosttyWeb.Terminal({
         cols:32,rows:8,fontSize:16,scrollback:500,cursorBlink:false,
-        fontFamily:'"Berkeley Mono", monospace',
+        fontFamily:getComputedStyle(this).getPropertyValue('--mono').trim(),
         theme:{background:'#193549',foreground:'#fff',cursor:'#ffc600',yellow:'#ffc600'}
       })
       // open() would focus twice, including once on a deferred timer.
