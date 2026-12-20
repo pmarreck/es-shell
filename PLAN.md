@@ -7,6 +7,8 @@ This repository is a fork of upstream `es`; `master` is the working branch.
 
 ## Recently completed
 
+- [x] Keep a scrolled terminal in place during mouse selection and verify the copied text. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a294c141d67c20b8965b7cadc93c7a, done: 2026-12-20T14:27:21.188089242-05:00)
+
 - [x] Show a single Ghostty block at the prompt. Blink only while the terminal and document have focus, and verify the painted cursor in Chromium. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a2948458347c96b99a181ea71f6eb7, done: 2026-12-20T13:31:20.321027189-05:00)
 
 - [x] Show runnable examples, interactive prompts and the history of es in both README views. Provide a blank browser editor. (impact: 5, exposure: 10, upfront: 3, carrying: 1, id: 01a2940a0807711783d90ebd37f1df92, done: 2026-12-20T10:24:47.158095294-05:00)

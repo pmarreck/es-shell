@@ -185,4 +185,28 @@ try{
    await dom('Emulation.setScriptExecutionDisabled',{value:false})
    console.log('Passed interactive and static README at', width)
  }
+ // Focusing the hidden keyboard input must not move the canvas under a drag.
+ await dom('Emulation.setDeviceMetricsOverride',{width:1360,height:860,deviceScaleFactor:1,mobile:false})
+ await visit('?selection#demo')
+ await js('window.ready')
+ const [x,y,scroll,cell] = await js(`(() => {
+   Object.defineProperty(navigator,'clipboard',{value:{
+     writeText:async text => { window.copied = text }
+   }})
+   const canvas = document.querySelector('#tty canvas')
+   canvas.scrollIntoView({block:'start'})
+   const rect = canvas.getBoundingClientRect()
+   // Cross five cell boundaries even if the sandbox has a different font.
+   const columns = Math.max(22,Math.floor(canvas.parentElement.clientWidth/10))
+   return [rect.left+3, rect.top+7, scrollY, rect.width/columns]
+ })()`)
+ assert.ok(scroll > 0)
+ const positions = []
+ for (const [type,offset] of [['mousePressed',0],['mouseMoved',5*cell],['mouseReleased',5*cell]]) {
+   await dom('Input.dispatchMouseEvent',{type,x:x+offset,y,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1})
+   positions.push(await js('scrollY'))
+ }
+ assert.deepEqual({positions,copied:await js('window.copied')},
+   {positions:[scroll,scroll,scroll],copied:'Play B'})
+ console.log('Selected Play B without moving the page at scrollY',scroll,'cell width',cell)
 } finally {await send('Browser.close')}

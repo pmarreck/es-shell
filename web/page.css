@@ -29,7 +29,7 @@ textarea,#listing,#example,#tty{margin:14px 0;line-height:1.6}
 textarea,#listing{width:100%;background:#0b2333;border:1px solid #385869;color:#e1fff6;border-radius:8px;padding:14px 12px;resize:vertical;flex:1}
 .screen{background:#193549}
 #example{color:#fff}
-#tty{overflow:hidden;min-height:158px}
+#tty{position:relative;overflow:hidden;min-height:158px}
 #tty,#tty [contenteditable],#tty textarea{caret-color:transparent}
 #tty:focus-within{box-shadow:0 2px var(--gold)}
 button,summary{cursor:pointer}
