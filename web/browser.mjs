@@ -24,6 +24,38 @@ const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
  callbacks.set(current,m=>m.error?reject(Error(m.error.message)):resolve(m.result))
  p.stdio[3].write(JSON.stringify({id:current,method,params,sessionId})+'\0')
 })
+
+// Step ghostty-web 0.4's 530 ms interval without delaying the render loop.
+function controlBlink() {
+  const start = window.setInterval, stop = window.clearInterval
+  let id = 0
+  const ticks = new Map()
+  window.setInterval = (fn,ms,...args) => {
+    if (ms !== 530) return start(fn,ms,...args)
+    ticks.set(--id,fn)
+    return id
+  }
+  window.clearInterval = key => { if (!ticks.delete(key)) stop(key) }
+  window.cursorFrame = async step => {
+    if (step) for (const tick of ticks.values()) tick()
+    await new Promise(requestAnimationFrame)
+    // Sample the whole blank cell after "es > " on the initial playlist.
+    const tty = document.querySelector('#tty'), canvas = tty.querySelector('canvas')
+    const w = canvas.width / Math.max(22, Math.floor(tty.clientWidth/10))
+    const h = canvas.height / 8
+    const pixels = canvas.getContext('2d').getImageData(5*w,4*h,w,h).data
+    let gold = 0
+    for (let i=0; i<pixels.length; i+=4) {
+      if (pixels[i]===255 && pixels[i+1]===198 && pixels[i+2]===0) gold++
+    }
+    return [ticks.size, gold / (w*h)]
+  }
+  // The background tab won't get animation frames. Observe the timer on blur.
+  window.onNextBlur = () => new Promise(resolve => {
+    window.addEventListener('blur',() => queueMicrotask(() => resolve([document.hasFocus(),ticks.size])),{once:true})
+  })
+}
+
 try{
  const {targetId}=await send('Target.createTarget',{url:'about:blank'})
  const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true})
@@ -35,6 +67,7 @@ try{
  }
  await dom('Page.enable')
  await dom("Runtime.enable")
+ await dom('Page.addScriptToEvaluateOnNewDocument',{source:'('+controlBlink.toString()+')()'})
  await dom("Page.addScriptToEvaluateOnNewDocument",{source:"window.terminalFocusCount=0;document.addEventListener('focusin',e=>{if(e.target.closest('#tty')) terminalFocusCount++})"})
  const url = process.argv[2] || pathToFileURL(path.resolve('README.html')).href
  const visit = async suffix => {
@@ -61,6 +94,32 @@ try{
      await js('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
      fs.writeFileSync(path.join(process.env.PREVIEW_DIR,width+'.png'),Buffer.from((await dom('Page.captureScreenshot')).data,'base64'))
    }
+   const frame = () => js('cursorFrame(true)')
+   const steady = [0,1], visible = [1,1], hidden = [1,0]
+   const transparent = 'rgba(0, 0, 0, 0)'
+   const focus = selector => js(`document.querySelector("${selector}").focus({preventScroll:true})`)
+   const caret = selector => js(`getComputedStyle(document.querySelector("${selector}")).caretColor`)
+   const initialFrame = await js('cursorFrame(false)')
+   await focus('#tty')
+   assert.deepEqual({
+     host:await caret('#tty'), keyboard:await caret('#tty textarea'),
+     initialFrame, blink:[await frame(),await frame()]
+   }, {host:transparent,keyboard:transparent,initialFrame:width<600 ? steady : visible,blink:[hidden,visible]})
+   await focus('#tty textarea')
+   assert.deepEqual(await frame(),hidden)
+   await focus('#source')
+   assert.notEqual(await caret('#source'),transparent)
+   assert.deepEqual(await frame(),steady)
+   assert.deepEqual(await frame(),steady)
+   await focus('#tty textarea')
+   assert.deepEqual(await frame(),hidden)
+   await js('window.blurred = onNextBlur(); void 0')
+   const other = await send('Target.createTarget',{url:'about:blank'})
+   assert.deepEqual(await js('window.blurred'),[false,0])
+   await dom('Page.bringToFront')
+   assert.deepEqual(await js('cursorFrame(false)'),visible)
+   assert.deepEqual(await frame(),hidden)
+   await send('Target.closeTarget',other)
    const click = button => js('document.querySelector("#'+button+'").click();window.ready')
    const execute = async code => {
      await js('document.querySelector("#source").value='+JSON.stringify(code))
@@ -112,6 +171,10 @@ try{
    await click('reset')
    assert.equal(await output(),initial)
    assert.equal(await js('getComputedStyle(document.querySelector("summary")).cursor'),'pointer')
+   await visit('?linked='+width+'#prompt')
+   await js('window.ready')
+   assert.equal(await js('window.terminalFocusCount'),0)
+   assert.deepEqual(await frame(),steady)
    await dom('Emulation.setScriptExecutionDisabled',{value:true})
    await visit('?static='+width+'#demo')
    assert.equal(await js('document.querySelector("#example").textContent'),initial)

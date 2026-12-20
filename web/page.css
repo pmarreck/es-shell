@@ -30,6 +30,7 @@ textarea,#listing{width:100%;background:#0b2333;border:1px solid #385869;color:#
 .screen{background:#193549}
 #example{color:#fff}
 #tty{overflow:hidden;min-height:158px}
+#tty,#tty [contenteditable],#tty textarea{caret-color:transparent}
 #tty:focus-within{box-shadow:0 2px var(--gold)}
 button,summary{cursor:pointer}
 button{background:transparent;color:inherit;border:1px solid #577789;min-height:40px;padding:6px 14px;border-radius:7px;font-size:14px}
