@@ -24,7 +24,7 @@ It still runs Unix programs naturally, but the language feels closer to a tiny L
 
 ## Runnable Examples
 
-All examples below are validated by `test/tests/why_es_doc.es`.
+All examples below are validated by `suite/tests/why_es_doc.es`.
 
 ### 1) Lists are first-class
 

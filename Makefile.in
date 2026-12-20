@@ -33,7 +33,7 @@ exec_prefix	= @exec_prefix@
 mandir	= @mandir@
 bindir	= @bindir@
 srcdir  = @srcdir@
-testdir	= @srcdir@/test
+testdir	= @srcdir@/suite
 VPATH = $(srcdir)
 SHELL	= /bin/sh
 CC	= @CC@
@@ -92,6 +92,7 @@ install : es
 testrun	: $(testdir)/testrun.c
 	$(CC) -o testrun $(testdir)/testrun.c
 
+.PHONY: test
 test	: es testrun $(testdir)/test.es
 	./es -ps < $(testdir)/test.es $(testdir)/tests/*
 

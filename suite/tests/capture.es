@@ -32,3 +32,20 @@ test 'capture without command fails clearly' {
 		assert {~ $^output *'no command given'*} 'error text mentions missing command'
 	}
 }
+
+test 'capture ignores login profiles' {
+	let (home = `{mktemp -d}) {
+		unwind-protect {
+			echo 'echo profile-noise >&2; export CAPTURE_MARKER=leaked' > $home/.bash_profile
+			local (HOME = $home; CAPTURE_MARKER = clean; out = ; err = ; rc = ) {
+				let (noise = `` \n {
+					capture sh -c 'echo "$CAPTURE_MARKER"' >[2=1]
+					echo $out
+				}) assert {~ $noise clean} 'no profile output or changed environment'
+			}
+		} {
+			rm $home/.bash_profile
+			rmdir $home
+		}
+	}
+}

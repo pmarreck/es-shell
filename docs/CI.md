@@ -6,7 +6,7 @@ attributes listed in `.mechatron-prime/targets`:
 
 - `packages.x86_64-linux.default`: the `es` binary.
 - `checks.x86_64-linux.test`: builds `es`, then runs `make testrun` and the
-  full `test/tests` corpus inside the Nix sandbox.
+  full `suite/tests` corpus inside the Nix sandbox.
 
 ## Retired configuration kept in place
 

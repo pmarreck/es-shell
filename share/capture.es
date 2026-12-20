@@ -113,7 +113,7 @@ printf "ERR=%s\n" "$(printf %s "$__err" | openssl base64 -A)"
 			helper-args = --printable-binary $helper-args
 		}
 
-		lines = `` \n {bash -lc $helper-script capture-helper $helper-args}
+		lines = `` \n {bash -c $helper-script capture-helper $helper-args}
 		if {!~ $bqstatus 0} {
 			return $bqstatus
 		}

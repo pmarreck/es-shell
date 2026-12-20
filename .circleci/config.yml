@@ -50,14 +50,14 @@ jobs:
       - run:
           name: Test
           command: |
-            mkdir -p ./test/results
-            ./es -ps < ./test/test.es --junit ./test/tests/* > ./test/results/results.xml
+            mkdir -p ./suite/results
+            ./es -ps < ./suite/test.es --junit ./suite/tests/* > ./suite/results/results.xml
 
       - store_artifacts:
-          path: ./test/results/
+          path: ./suite/results/
 
       - store_test_results:
-          path: ./test/results/
+          path: ./suite/results/
 
 
 workflows:

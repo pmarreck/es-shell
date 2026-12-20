@@ -49,3 +49,6 @@ testrun
 # local tooling
 /.codescan/
 .DS_Store
+
+/result
+/result-site

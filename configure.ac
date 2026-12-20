@@ -16,6 +16,12 @@ $1=`(eval "$ac_cpp conftest.$ac_ext") 2>&AS_MESSAGE_LOG_FD | $2`
 rm -f conftest*
 ])
 
+dnl config.status needs a working awk even when a login environment
+dnl exports an incompatible implementation (notably frawk).
+AS_CASE([$AWK], [frawk|*/frawk], [unset AWK])
+AS_IF([test -n "$AWK" && ! "$AWK" 'BEGIN { exit 0 }' </dev/null], [unset AWK])
+AC_PROG_AWK
+
 AC_CANONICAL_HOST
 
 dnl Build configuration.

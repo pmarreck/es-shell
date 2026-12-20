@@ -59,12 +59,16 @@
 				# Runs the deterministic es test corpus against the freshly built binary.
 				test = es.overrideAttrs (old: {
 					pname = "es-test";
+					# Exercise configure with a broken inherited AWK override.
+					preConfigure = old.preConfigure + "export AWK=false\n";
 					doCheck = true;
 					nativeCheckInputs = with pkgs; [ openssl procps ];
 					checkPhase = ''
 						runHook preCheck
 						make testrun
-						./es -ps < ./test/test.es $(find ./test/tests -type f | LC_ALL=C sort)
+						files=$(find ./suite/tests -type f | LC_ALL=C sort)
+						test -n "$files"
+						./es -ps < ./suite/test.es $files
 						runHook postCheck
 					'';
 				});

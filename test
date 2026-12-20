@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Execute the suite in the Nix sandbox, even on a warm store.
+cd "$(dirname "$0")" || exit 1
+system=$(nix eval --impure --raw --expr builtins.currentSystem) || exit 1
+check=".#checks.$system.test"
+out=$(nix eval --raw "$check.outPath") || exit 1
+flags=()
+if [[ -e $out ]]; then flags+=(--rebuild); fi
+exec nix build --no-link -L "${flags[@]}" "$check"

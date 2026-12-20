@@ -50,7 +50,7 @@ jobs:
             INSTALL=/usr/bin/install ./configure --with-readline
             make -j"$(getconf _NPROCESSORS_ONLN || echo 4)"
             make testrun
-            ./es -ps < ./test/test.es $(find ./test/tests -type f | LC_ALL=C sort)
+            ./es -ps < ./suite/test.es $(find ./suite/tests -type f | LC_ALL=C sort)
           '
 
   build-artifacts:
