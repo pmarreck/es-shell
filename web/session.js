@@ -5,7 +5,8 @@ function session(program, render, busy) {
   function stop() { active?.({text:'Stopped.',status:1}) }
   function run(source) {
     stop()
-    if (source.includes('\0') || new TextEncoder().encode(source).length > 4096) {
+    // Check the complete paste. A textarea maxlength would silently execute a prefix.
+    if (source.length > 4096 || source.includes('\0') || new TextEncoder().encode(source).length > 4096) {
       render('Use at most 4096 UTF-8 bytes with no NUL characters.',1)
       return Promise.resolve()
     }

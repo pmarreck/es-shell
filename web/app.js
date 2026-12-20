@@ -1,8 +1,13 @@
 const get = id => document.getElementById(id)
 const source = get('source')
-const original = get('listing').textContent
+const program = get('program')
+const examples = [...document.querySelectorAll('#examples article')]
+const originals = [get('listing').textContent, ...examples.map(a=>a.querySelector('pre code').textContent), '']
+const drafts = originals.slice()
+const playlistTip = [...get('tip').childNodes]
 function display(live) {
-  for (const id of ['controls','reset','tty','source','hint']) get(id).hidden = !live
+  for (const id of ['controls','reset','tty','source','hint','program','scratch']) get(id).hidden = !live
+  for (const article of examples) article.querySelector('button').hidden = !live
   for (const id of ['listing','example','fallback']) get(id).hidden = live
 }
 function fallback(error) {
@@ -29,10 +34,28 @@ async function start() {
   }
   get('run').onclick = () => run()
   get('stop').onclick = runner.stop
-  get('reset').onclick = () => {
-    source.value = original
+  let current = 0
+  function select(index) {
+    drafts[current] = source.value
+    current = program.selectedIndex = index
+    source.value = drafts[index]
+    get('suggest').textContent = index === 0 ? 'echo $#tracks' : 'echo hello'
+    if (index === 0) get('tip').replaceChildren(...playlistTip)
+    else get('tip').textContent = examples[index-1]?.querySelector('p').textContent || 'Try echo hello, then press Run.'
     get('copy').textContent = 'Copy code'
     run()
+  }
+  program.onchange = () => select(program.selectedIndex)
+  examples.forEach((article,index) => {
+    article.querySelector('button').onclick = () => {
+      select(index+1)
+      get('demo').scrollIntoView({block:'start'})
+      program.focus({preventScroll:true})
+    }
+  })
+  get('reset').onclick = () => {
+    source.value = originals[current]
+    select(current)
   }
   source.oninput = () => { get('copy').textContent = 'Copy code' }
   source.onkeydown = event => {

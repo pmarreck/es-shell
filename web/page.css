@@ -23,6 +23,7 @@ h2{font-size:26px;letter-spacing:-.04em}
 .row{min-height:36px;font-size:13px;color:#c1d8e3}
 .row h2{font-size:16px;letter-spacing:0;color:white}
 .row h2 span{font-size:13px;color:#84d8c4;margin-right:6px}
+code,samp,textarea,pre{font-variant-ligatures:none}
 textarea,pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
 textarea,#listing,#example,#tty{margin:14px 0;line-height:1.6}
 textarea,#listing{width:100%;background:#0b2333;border:1px solid #385869;color:#e1fff6;border-radius:8px;padding:14px 12px;resize:vertical;flex:1}
@@ -69,4 +70,33 @@ details pre{font-size:13px}
   textarea{min-height:206px;padding:10px;line-height:1.45}
   #listing,#example,#tty,textarea{margin:8px 0 12px}
   .row{gap:8px}
+}
+#program{min-width:0;max-width:60%;padding:8px;color:white;background:#193549;border:1px solid #65818d;border-radius:6px;font-size:15px;cursor:pointer}
+#scratch{margin:-20px 0 30px}
+#examples,#prompt,#history{border-top:1px solid #b4c6c3;padding:24px 0}
+#examples .steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article{display:flex;flex-direction:column;padding:18px;background:#e5eae1;border-radius:10px}
+article p{margin-bottom:14px}
+article pre{padding:14px 12px;background:#112a3a;color:white;border-radius:8px 8px 0 0;font-size:14px}
+article pre+pre{background:#193549;color:#a4efdb;border-radius:0 0 8px 8px;margin-bottom:14px}
+article button{color:var(--accent);border-color:var(--accent);align-self:flex-start;margin-top:auto}
+article button:hover{background:var(--accent);border-color:var(--accent)}
+#prompt pre{background:#193549;color:white;padding:16px;border-radius:8px;margin:16px 0}
+#prompt h3{margin-top:22px}
+#prompt p,#history p{max-width:80ch;margin-top:12px}
+#demo,main>section{scroll-margin-top:12px}
+@media(min-width:1121px){
+  #examples .steps{row-gap:0}
+  article{display:grid;grid-template-rows:subgrid;grid-row:span 5}
+  article button{justify-self:start}
+}
+@media(max-width:1120px){
+  #examples .steps{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  header{flex-wrap:wrap}
+  nav a+a{margin-left:6px}
+  #program{font-size:16px;max-width:55%}
+  .editor h2 span{display:none}
+  #prompt pre{font-size:14px}
 }

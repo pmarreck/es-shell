@@ -28,7 +28,7 @@
 <body>
 <header>
   <strong><span aria-hidden="true">λ</span> es-shell</strong>
-  <nav><a href="#guide">How it works</a> <a href="@@REPO@@">GitHub ↗</a></nav>
+  <nav><a href="#examples">Examples</a> <a href="#prompt">Prompt</a> <a href="#history">History</a> <a href="@@REPO@@">GitHub ↗</a></nav>
 </header>
 <main>
   <div class="lead">
@@ -37,9 +37,15 @@
   </div>
   <div id="demo">
     <section class="editor">
-      <div class="row"><h2><span>01</span> playlist.es</h2><button hidden id="reset">Reset</button></div>
+      <div class="row">
+        <h2><span>01</span> Editor</h2>
+        <select hidden id="program" aria-label="Choose a script to run">
+          <option>Playlist</option>@@PROGRAMS@@<option>Blank script</option>
+        </select>
+        <button hidden id="reset">Reset</button>
+      </div>
       <pre id="listing"><code>@@SOURCE@@</code></pre>
-      <textarea aria-label="Edit playlist.es" id="source" hidden rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="4096">@@SOURCE@@</textarea>
+      <textarea aria-label="Edit es code" id="source" hidden rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Type or paste your own es code here">@@SOURCE@@</textarea>
       <div class="row" id="controls" hidden>
         <button id="run">▶ Run</button>
         <button id="stop" hidden>■ Stop</button>
@@ -52,11 +58,12 @@
       <pre id="example"><code>@@CONSOLE@@</code></pre>
       <div id="tty" hidden></div>
       <pre id="output" class="sr" aria-live="polite"></pre>
-      <div id="hint" hidden>At <code>es &gt;</code> type <code>echo $#tracks</code> and press Enter. Each command reruns the editor first.</div>
+      <div id="hint" hidden>At <code>es &gt;</code> type <code id="suggest">echo $#tracks</code> and press Enter. Each command reruns the editor first.</div>
       <p id="fallback">To try this example locally, paste the code into <a href="#install">es on Linux</a>.</p>
     </section>
   </div>
-  <p class="try"><b>Remix</b> <span>@@TRY@@</span></p>
+  <p class="try"><b>Try it</b> <span id="tip">@@TRY@@</span></p>
+  <p id="scratch" hidden>Choose <strong>Blank script</strong> to run your own es code. Edits stay in this tab until you reset the selected script or reload. Each run gets a fresh virtual folder.</p>
   <section id="guide">
     <h2>Follow a title through the loop</h2>
     <div class="steps">
@@ -65,9 +72,14 @@
       <div><h3><code>$f $song</code></h3><p>Each turn calls the function with one title. Replace <code>Play</code> with <code>Skip</code> to change what the function does for every track.</p></div>
     </div>
   </section>
+  <section id="examples"><h2>More examples</h2><div class="steps">@@EXAMPLES@@</div></section>
   <section id="install"><h2>@@INSTALL@@</h2><pre><code>@@BUILD@@</code></pre>
     <p>Use a checkout with Nix flakes enabled. Paste the example at the prompt. Explore <a href="@@REPO@@/blob/master/WHY_ES.md">closures, pattern matching and more</a>.</p>
   </section>
+  <section id="prompt"><h2>At the native prompt</h2>@@PROMPT@@
+    <h3>At the browser prompt</h3><p>@@HINT@@</p>
+  </section>
+  <section id="history"><h2>History</h2>@@HISTORY@@</section>
   <details><summary>Browser limits and licenses</summary>
     <p>This is the es interpreter compiled to WebAssembly with Emscripten. Ghostty renders the terminal. Use shell built-ins and the editor for multiline input. External programs, pipes and job control are unavailable.</p>
     <p>Each run starts with an empty virtual music folder. Try <code>echo song &gt; set.txt</code> and <code>echo *.txt</code> on successive lines in the editor. Files disappear after the run. Nothing is saved or sent for execution.</p>

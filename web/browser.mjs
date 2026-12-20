@@ -67,13 +67,41 @@ try{
      await click('run')
      return output()
    }
-   await js('document.querySelector("#tty textarea").focus()')
-   for (const key of [...'echo $#tracks','Enter']) {
-     await dom('Input.dispatchKeyEvent',{type:'keyDown',key,text:key==='Enter'?'\r':key,code:key==='Enter'?'Enter':''})
-     await dom('Input.dispatchKeyEvent',{type:'keyUp',key})
+   const typeCommand = async command => {
+     await js('document.querySelector("#tty textarea").focus()')
+     for (const key of [...command,'Enter']) {
+       await dom('Input.dispatchKeyEvent',{type:'keyDown',key,text:key==='Enter'?'\r':key,code:key==='Enter'?'Enter':''})
+       await dom('Input.dispatchKeyEvent',{type:'keyUp',key})
+     }
+     await js('window.ready')
+     return output()
    }
-   await js('window.ready')
-   assert.match(await output(),/\n3$/)
+   assert.equal(await typeCommand('echo $#tracks'),initial+'\n3')
+   assert.equal(await typeCommand('echo $tracks(3 1)'),initial+'\nNight Drive Blue Hour')
+   const examples = await js('Array.from(document.querySelectorAll("#examples article"), a=>[a.querySelector("pre code").textContent, a.querySelector("samp").textContent])')
+   assert.ok(examples.length >= 3, 'Three more runnable examples')
+   const choose = index => js('document.querySelector("#program").selectedIndex='+index+';document.querySelector("#program").dispatchEvent(new Event("change"));window.ready')
+   for (const [index,[script,expected]] of examples.entries()) {
+     await js('document.querySelectorAll("#examples article button")['+index+'].click();window.ready')
+     assert.equal(await js('document.querySelector("#program").selectedIndex'),index+1)
+     assert.equal(await js('document.querySelector("#source").value'),script)
+     assert.equal(await output(),expected)
+   }
+   await choose(examples.length+1)
+   assert.equal(await js('document.querySelector("#source").value'),'')
+   await js('document.querySelector("#source").focus()')
+   await dom('Input.insertText',{text:"echo "+'a'.repeat(4096)})
+   await click('run')
+   assert.match(await output(),/4096 UTF-8 bytes/, 'Refuse oversized pastes in full')
+   const custom = "fn twice f { $f; $f }\ntwice { echo 'one two' }"
+   assert.equal(await execute(custom),'one two\none two')
+   await choose(0)
+   assert.equal(await output(),initial)
+   await choose(examples.length+1)
+   assert.equal(await js('document.querySelector("#source").value'),custom)
+   await click('reset')
+   assert.equal(await js('document.querySelector("#source").value'),'')
+   await choose(0)
    assert.equal(await execute("x = ('blue sky' clouds)\necho $#x $x(1)"),'2 blue sky')
    assert.equal(await execute("echo test > demo.txt\necho *.txt"),'demo.txt')
    assert.equal(await execute("echo *.txt"),'*.txt')
@@ -88,6 +116,9 @@ try{
    await visit('?static='+width+'#demo')
    assert.equal(await js('document.querySelector("#example").textContent'),initial)
    assert.equal(await js('document.querySelector("#example").offsetHeight>0 && document.documentElement.scrollWidth<=innerWidth'),true)
+   assert.equal(await js('document.querySelectorAll("#examples article samp").length'),examples.length)
+   assert.match(await js('document.querySelector("#prompt").innerText'),/mix> exit/)
+   assert.match(await js('document.querySelector("#history").innerText'),/Plan 9/)
    await dom('Emulation.setScriptExecutionDisabled',{value:false})
    console.log('Passed interactive and static README at', width)
  }

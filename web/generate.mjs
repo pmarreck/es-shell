@@ -4,9 +4,22 @@ import assert from 'node:assert/strict'
 const [, , interpreter, out] = process.argv
 const read = file => fs.readFileSync(file, 'utf8')
 const md = read('README.md')
-const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const code = s => escape(s).replace(/`([^`]+)`/g,'<code>$1</code>')
+  .replace(/\[([^\]]+)\]\((https:\/\/[^"\s)]+)\)/g,'<a href="$2">$1</a>')
 const block = language => md.split('```'+language+'\n')[1].split('\n```')[0]
+const section = title => md.split('## '+title+'\n\n')[1].split('\n## ')[0].trim()
+const paragraphs = text => text.split('\n\n').map(p=>'<p>'+code(p)+'</p>').join('\n')
+const programs = section('More examples').split(/^### /m).slice(1).map(chunk=>{
+  const [title, description, script, output] = chunk.trim().split('\n\n')
+  const unfence = (block, language) => {
+    assert.ok(block.startsWith('```'+language+'\n') && block.endsWith('\n```'),title)
+    return escape(block.slice(language.length+4,-4))
+  }
+  return {title:escape(title),description:code(description),script:unfence(script,'es'),output:unfence(output,'text')}
+})
+assert.equal(programs.length+1,md.match(/^```es$/gm).length)
+const [beforePrompt, , afterPrompt] = section('At the native prompt').split('\n\n')
 const repo = 'https://github.com/pmarreck/es-shell'
 const url = 'https://pmarreck.github.io/es-shell/'
 const meta = {
@@ -22,6 +35,16 @@ const pieces = {
   URL:url, REPO:repo, RECORD:record, STYLE:read('web/page.css'),
   LEAD:code(md.split('\n\n')[1]), SOURCE:escape(block('es')), CONSOLE:escape(block('text')),
   TRY:code(md.match(/^Try removing .+$/m)[0]),
+  HINT:code(md.match(/^At the browser’s .+$/m)[0]),
+  PROGRAMS:programs.map(p=>'<option>'+p.title+'</option>').join(''),
+  EXAMPLES:programs.map(p=>`<article>
+    <h3>${p.title}</h3><p>${p.description}</p>
+    <pre><code>${p.script}</code></pre>
+    <pre><samp>${p.output}</samp></pre>
+    <button hidden aria-label="Load and run: ${p.title}">Load and run ↑</button>
+  </article>`).join('\n'),
+  PROMPT:paragraphs(beforePrompt)+'<pre><code>'+escape(block('console'))+'</code></pre>'+paragraphs(afterPrompt),
+  HISTORY:paragraphs(section('History')),
   INSTALL:md.match(/^## (Run it on .+)$/m)[1], BUILD:escape(block('sh')),
   LICENSE:escape([read('COPYING'),read('package/LICENSE'),read('web/Ghostty-LICENSE'),read(interpreter+'/licenses')].join('\n')),
   GHOSTTY:read('package/dist/ghostty-web.umd.cjs'),
