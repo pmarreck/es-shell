@@ -16,6 +16,8 @@ Play Daybreak
 Play Night Drive
 ```
 
+[Edit and run this example in your browser](https://pmarreck.github.io/es-shell/README.html) with a fresh virtual filesystem on each run.
+
 Try removing the quotes around `Blue Hour`. You’ll get four calls instead of three. Run `echo $#tracks` to count the words.
 
 ## Run it on Linux
@@ -40,3 +42,5 @@ Run `./test` for the full suite. See [CI and platform support](docs/CI.md), the 
 Paul Haahr and Byron Rakitzis created es, drawing on Plan 9’s rc, Scheme and Tcl. This implementation grew out of Rakitzis’s public domain rc. Soren Dayton maintained 0.9beta1 and James Haggerty maintained later versions.
 
 [Es is in the public domain](COPYING). Please credit the authors when distributing it. The browser demo includes separately licensed components with notices on the page.
+
+[![Mechatron Prime CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fthelio-nixos.tail66c90.ts.net%2Fbadges%2Fes-shell.json&style=for-the-badge)](https://thelio-nixos.tail66c90.ts.net/mechatron-prime/)
