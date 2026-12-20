@@ -11,3 +11,4 @@ Completed PLAN.md items retired by plan-retire, oldest retirement first.
 
 - [x] [Recently completed] Expose a real Nix package/check output for `es` so CI and Garnix can build it (completed 2026-02-18 09:57 EST).
 - [x] [Recently completed] Add GitHub Actions workflow with downloadable build artifacts across Linux/macOS architectures (completed 2026-02-18 09:57 EST).
+- [x] [Recently completed] Add `garnix.yaml` and README badges for GitHub Actions + Garnix status (completed 2026-02-18 09:57 EST).

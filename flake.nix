@@ -21,7 +21,12 @@
 						es = pkgs.stdenv.mkDerivation {
 							pname = "es";
 							version = "0.10.0";
-							src = self;
+							src = pkgs.lib.cleanSourceWith {
+								src = self.outPath;
+								filter = path: type: !(builtins.elem (baseNameOf path) [
+									"web" "README.md" "PLAN.md" "docs" ".github"
+								]);
+							};
 							nativeBuildInputs = with pkgs; [
 								autoreconfHook
 								bison
@@ -45,16 +50,18 @@
 							doCheck = false;
 						};
 					in
-					f { inherit pkgs es; }
+					f { inherit pkgs es; pages = import ./web/site.nix { inherit pkgs es self; }; }
 				);
 		in
 		{
-			packages = forAllSystems ({ es, ... }: {
+			packages = forAllSystems ({ es, pages, ... }: {
+				site = pages.site;
 				default = es;
 				es = es;
 			});
 
-			checks = forAllSystems ({ pkgs, es }: {
+			checks = forAllSystems ({ pkgs, es, pages }: {
+				browser = pages.browser;
 				build = es;
 				# Runs the deterministic es test corpus against the freshly built binary.
 				test = es.overrideAttrs (old: {

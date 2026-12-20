@@ -1,50 +1,42 @@
-[![Mechatron Prime CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fthelio-nixos.tail66c90.ts.net%2Fbadges%2Fes-shell.json&style=for-the-badge)](https://thelio-nixos.tail66c90.ts.net/mechatron-prime/)
+# es
 
-Es is an extensible shell. The language was derived from the Plan 9
-shell, rc, and was influenced by functional programming languages,
-such as Scheme, and the Tcl embeddable programming language. This
-implementation is derived from Byron Rakitzis's public domain
-implementation of rc.
+Keep filenames and song titles intact as you pass them between shell functions. In es, a list can hold quoted words and a function can take another function as an argument. Here, `each` calls the function starting with `@` once per track.
 
-See the INSTALL file for installation instructions. Once it's running
-have a look at the manual page and the docs and examples directories,
-in particular Haahr & Rakitzis's paper: ``Es: a shell with higher-order
-functions.'' The paper corresponds to a slightly older version of the
-shell; see the file ERRATA for changes which affect parts of the paper.
+```es
+tracks = ('Blue Hour' Daybreak 'Night Drive')
+fn each f songs {
+    for (song = $songs) $f $song
+}
+each @ title { echo Play $title } $tracks
+```
 
-The file initial.es, which is used to build the initial memory state of
-the es interpreter, can be read to better understand how pieces of the
-shell interact.
+```text
+Play Blue Hour
+Play Daybreak
+Play Night Drive
+```
 
-The official ftp site (associated with the original authors) is at:
+Try removing the quotes around `Blue Hour`. You’ll get four calls instead of three. Run `echo $#tracks` to count the words.
 
-    ftp://ftp.sys.utoronto.ca/pub/es
+## Run it on Linux
 
-but all of the relevant information is mirrored in the repository and/or
-the website:
+With Nix flakes enabled, run these commands from the checkout and paste the example at the es prompt.
 
-    http://www.github.com/wryun/es-shell
-    http://wryun.github.io/es-shell
+```sh
+./build
+./result/bin/es
+```
 
-including the change history and the old mailing list archives.
+Run `./test` for the full suite. See [CI and platform support](docs/CI.md), the original [installation notes](INSTALL), and [eight more examples](WHY_ES.md).
 
-An old version of Paul's .esrc (es startup) file is provided as an
-example as esrc.haahr; correctness is not guaranteed. A simple
-debugger for es scripts, esdebug, is also included; this is very
-untested and should be considered little more than a sketch of a few
-ideas.
+## Explore es
 
-Copyright
----------
+- Read the [manual](doc/es.1), browse [scripts](examples/), or see how es defines its own commands in [initial.es](initial.es).
+- Read Haahr and Rakitzis’s [paper on higher-order functions](doc/usenix-w93.ps) with its [errata](doc/ERRATA). See also the [change history](CHANGES) and [archived mailing list](doc/es-list.gz).
+- The [upstream repository](https://github.com/wryun/es-shell) and [project site](https://wryun.github.io/es-shell/) preserve the original project. The historical FTP address was `ftp://ftp.sys.utoronto.ca/pub/es`. The [sample startup file](examples/esrc.haahr) and [esdebug](esdebug) are experimental.
 
-Es is in the public domain. We hold no copyrights or patents on
-the source code, and do not place any restrictions on its distribution.
-We would appreciate it if any distributions do credit the authors.
+## Credits
 
-Enjoy!
+Paul Haahr and Byron Rakitzis created es, drawing on Plan 9’s rc, Scheme and Tcl. This implementation grew out of Rakitzis’s public domain rc. Soren Dayton maintained 0.9beta1 and James Haggerty maintained later versions.
 
--- Paul Haahr & Byron Rakitzis
-
-Maintenance by:
-- Soren Dayton (0.9beta1)
-- James Haggerty (post 0.9beta1)
+[Es is in the public domain](COPYING). Please credit the authors when distributing it. The browser demo includes separately licensed components with notices on the page.
