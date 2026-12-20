@@ -3,6 +3,7 @@ module RunTest exposing (tests)
 import EsPrompt
 import Expect
 import Json.Decode as D
+import LineEditor
 import Run exposing (Event(..), Phase(..))
 import Test exposing (Test, describe, test)
 
@@ -22,7 +23,7 @@ tests =
                     ( _, lines ) =
                         EsPrompt.feed "\u{000D}" edited
                 in
-                ( EsPrompt.snapshot edited, lines )
+                ( LineEditor.snapshot edited, lines )
                     |> Expect.equal ( { text = "echo 82 82", cursor = 9 }, [ "echo 82 82" ] )
         , test "history restores the original draft and insertion point" <|
             \_ ->
@@ -33,13 +34,35 @@ tests =
                     ( restored, _ ) =
                         EsPrompt.feed "\u{001B}[B" recalled
                 in
-                ( EsPrompt.snapshot recalled, EsPrompt.snapshot restored )
+                ( LineEditor.snapshot recalled, LineEditor.snapshot restored )
                     |> Expect.equal ( { text = "echo first", cursor = 10 }, { text = "echo abc", cursor = 7 } )
         , test "paste cannot submit a second line or exceed the prompt budget" <|
             \_ ->
-                EsPrompt.paste ("abc\n" ++ String.repeat 300 "x") EsPrompt.empty
-                    |> EsPrompt.snapshot
+                LineEditor.paste ("abc\n" ++ String.repeat 300 "x") EsPrompt.empty
+                    |> LineEditor.snapshot
                     |> Expect.equal { text = "abc" ++ String.repeat 253 "x", cursor = 256 }
+        , test "Ctrl+A and Ctrl+E still move to the edges and a split CRLF submits only once" <|
+            \_ ->
+                let
+                    ( afterCr, first ) =
+                        EsPrompt.feed "hi\u{0001}echo \u{0005}!\u{000D}" EsPrompt.empty
+
+                    ( _, rest ) =
+                        EsPrompt.feed "\necho again\n" afterCr
+                in
+                first ++ rest |> Expect.equal [ "echo hi!", "echo again" ]
+        , test "a mid-line cursor wraps at the exact margin and reflows with the prefix" <|
+            \_ ->
+                let
+                    ( draft, _ ) =
+                        EsPrompt.feed "echo 12345\u{001B}[D" EsPrompt.empty
+
+                    at : Int -> { row : Int, column : Int }
+                    at columns =
+                        LineEditor.position { columns = columns, prefix = String.length EsPrompt.prefix } draft
+                in
+                List.map at [ 14, 10, 20 ]
+                    |> Expect.equal [ { row = 1, column = 0 }, { row = 1, column = 4 }, { row = 0, column = 14 } ]
         , test "count UTF-8 bytes, including astral characters" <|
             \_ ->
                 let
@@ -59,6 +82,7 @@ tests =
                 [ """{"type":"result","id":5,"text":"x"}"""
                 , """{"type":"result","id":5,"status":"0","text":"x"}"""
                 , """{"type":"keys","data":null}"""
+                , """{"type":"resize","columns":0}"""
                 , """{"type":"unknown"}"""
                 ]
                     |> List.filterMap (D.decodeString Run.eventDecoder >> Result.toMaybe)

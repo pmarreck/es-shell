@@ -1,7 +1,7 @@
 # The README verification loop, offline in the Nix sandbox: elm-format,
 # elm-test-rs and elm-review. default.nix is the production build; a project
 # flake exposes both as checks so `nix flake check` runs everything.
-{ pkgs }:
+{ pkgs, lineEditor }:
 let
   inherit (pkgs) elmPackages;
   elm = elmPackages.elm;
@@ -24,6 +24,7 @@ pkgs.stdenvNoCC.mkDerivation {
   } + ''
     export HOME="$TMPDIR"
     export GHCRTS=-N2
+    cp ${lineEditor} src/LineEditor.elm
     elm-format --validate src tests review/src
     elm-test-rs --workers 1 --offline --compiler "$(command -v elm)"
     # This pin's review CLI bundles a parser manifest for elm/json 1.1.3.

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 
-const [, , interpreter, out, elm] = process.argv
+const [, , interpreter, out, elm, editorLicense] = process.argv
 const read = file => fs.readFileSync(file, 'utf8')
 const md = read('README.md')
 const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -51,7 +51,10 @@ const pieces = {
   PROMPT:paragraphs(beforePrompt)+'<pre><code>'+escape(block('console'))+'</code></pre>'+paragraphs(afterPrompt),
   HISTORY:paragraphs(section('History')),
   INSTALL:md.match(/^## (Run it on .+)$/m)[1], BUILD:escape(block('sh')),
-  LICENSE:escape([read('COPYING'),read('package/LICENSE'),read('web/Ghostty-LICENSE'),read(elm+'/licenses'),read(interpreter+'/licenses')].join('\n')),
+  LICENSE:escape([
+    read('COPYING'),read('package/LICENSE'),read('web/Ghostty-LICENSE'),
+    'LineEditor v1',read(editorLicense),read(elm+'/licenses'),read(interpreter+'/licenses')
+  ].join('\n')),
   GHOSTTY:read('package/dist/ghostty-web.umd.cjs'),
   WORKER:Buffer.concat([fs.readFileSync(interpreter+'/es.js'),Buffer.from('\n'+read('web/worker.js'))]).toString('base64'),
   SESSION:read('web/session.js'), APP:read('web/app.js')

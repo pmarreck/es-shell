@@ -1,7 +1,19 @@
 { pkgs, es, self }:
 let
   interpreter = import ./interpreter.nix { inherit pkgs es; };
-  elmInputs = { inherit pkgs; };
+  editorRev = "e847b1792e4ebeab56bbdd3c4432c43632c28b23";
+  editorUrl = "https://raw.githubusercontent.com/pmarreck/xattr_stream/${editorRev}/web/shared/ghostty/v1";
+  elmInputs = {
+    inherit pkgs;
+    lineEditor = pkgs.fetchurl {
+      url = "${editorUrl}/LineEditor.elm";
+      hash = "sha256-+H6eCpHD1NW6vtiRHkPFMDZdXzPGyyDT5eCYjaQPxmc=";
+    };
+  };
+  editorLicense = pkgs.fetchurl {
+    url = "${editorUrl}/LICENSE";
+    hash = "sha256-Iz258IS7MCPDDBtGWsLOo6GMHKr2vEVcyrMWx/IxYnY=";
+  };
   frontend = import ./elm/default.nix elmInputs;
   elm = import ./elm/checks.nix elmInputs;
   ghostty = pkgs.fetchurl {
@@ -22,7 +34,7 @@ let
     ln -s ${../COPYING} COPYING
     tar xzf ${ghostty} package/LICENSE package/dist/ghostty-web.umd.cjs
     node web/check-example.mjs ${es}/bin/es
-    node web/generate.mjs ${interpreter} "$out" ${frontend}
+    node web/generate.mjs ${interpreter} "$out" ${frontend} ${editorLicense}
     resvg -w 32 web/record.svg "$out/icon.png"
     resvg -w 180 web/record.svg "$out/touch.png"
     resvg --use-fonts-dir ${pkgs.dejavu_fonts}/share/fonts card.svg "$out/card.png"

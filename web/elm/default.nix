@@ -4,7 +4,7 @@
 # elm.json changes (`elm2nix convert > elm-srcs.nix`). Evaluation fails if it is
 # stale or if elm.json's "elm-version" differs from nixpkgs' compiler; see
 # nix/elm-home.nix. checks.nix runs the formatter, tests and elm-review.
-{ pkgs }:
+{ pkgs, lineEditor }:
 let
   elm = pkgs.elmPackages.elm;
   deps = (builtins.fromJSON (builtins.readFile ./elm.json)).dependencies;
@@ -22,6 +22,7 @@ pkgs.stdenvNoCC.mkDerivation {
     projects = [{ elmJson = ./elm.json; sources = import ./elm-srcs.nix; }];
   } + ''
     export GHCRTS=-N2
+    cp ${lineEditor} src/LineEditor.elm
     elm make src/Main.elm --optimize --output=elm.js
     uglifyjs elm.js --compress "pure_funcs=[F2,F3,F4,F5,F6,F7,F8,F9,A2,A3,A4,A5,A6,A7,A8,A9],pure_getters,keep_fargs=false,unsafe_comps,unsafe" \
       | uglifyjs --mangle --output elm.min.js

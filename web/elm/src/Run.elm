@@ -15,6 +15,7 @@ type Phase
 
 type Event
     = Ready
+    | Resized Int
     | Keys String
     | Paste String
     | Finished Int Int String
@@ -31,6 +32,17 @@ eventDecoder =
                 case tag of
                     "ready" ->
                         D.succeed Ready
+
+                    "resize" ->
+                        D.field "columns" D.int
+                            |> D.andThen
+                                (\columns ->
+                                    if columns > 0 then
+                                        D.succeed (Resized columns)
+
+                                    else
+                                        D.fail "Invalid terminal width"
+                                )
 
                     "keys" ->
                         D.map Keys (D.field "data" D.string)

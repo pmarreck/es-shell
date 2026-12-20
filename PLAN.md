@@ -5,9 +5,11 @@ This repository is a fork of upstream `es`; `master` is the working branch.
 
 ## Open
 
-- [ ] Replace the es-specific prompt and cursor code with the shared Elm editor and Ghostty renderer. Blocked until xattr_stream publishes tested revisions, licenses and hashes. Pin them in Nix and verify against the es browser checks. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a294eced2d767abe9f8987dc6087aa)
+- [ ] Replace the local Ghostty renderer and cursor pulse. Blocked until xattr_stream publishes a tested renderer revision, license and hashes. Pin it in Nix and verify the es browser checks. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a294eced2d767abe9f8987dc6087aa)
 
 ## Recently completed
+
+- [x] Adopt the pinned shared Elm LineEditor v1, include its MIT license and verify editing and resize through es. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a295bbfac8752594ca3628177188fa, done: 2026-12-20T18:46:56.425635481-05:00)
 
 - [x] Migrate both interactive README URLs to optimized Elm. Verify the editor, command lifecycle, history, insertion point, cursor pulse, layouts and offline behavior. (impact: 5, exposure: 10, upfront: 7, carrying: 3, id: 01a294ecece2734fb7d0749e65a08067, done: 2026-12-20T15:10:17.478198946-05:00)
 

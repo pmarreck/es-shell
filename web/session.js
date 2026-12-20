@@ -2,15 +2,16 @@
 class EsTerminal extends HTMLElement {
   set frame(next) {
     if (typeof next?.output !== 'string' || typeof next.line !== 'string' ||
-        !/^[ -~]{0,256}$/.test(next.line) || !Number.isInteger(next.cursor) ||
-        next.cursor < 0 || next.cursor > next.line.length || typeof next.busy !== 'boolean') {
+        !/^[ -~]{0,256}$/.test(next.line) || typeof next.prefix !== 'string' ||
+        ![next.columns,next.row,next.column].every(Number.isSafeInteger) ||
+        next.row < 0 || next.column < 0 || next.column >= next.columns ||
+        typeof next.busy !== 'boolean') {
       dispatch({type:'offline',message:'The terminal received an invalid frame.'})
       return
     }
     const previous = this.current
     this.current = next
-    if (this.term && (!previous || previous.output !== next.output ||
-        previous.line !== next.line || previous.cursor !== next.cursor || previous.busy !== next.busy)) this.paint()
+    if (this.term && (!previous || Object.keys(next).some(key=>previous[key]!==next[key]))) this.paint()
   }
 
   async connectedCallback() {
@@ -25,7 +26,7 @@ class EsTerminal extends HTMLElement {
         if (data && !this.current.busy) dispatch({type:'paste',data:data.slice(0,4096)})
       },{capture:true,signal:this.listeners.signal})
       const term = this.term = new GhosttyWeb.Terminal({
-        cols:32,rows:8,fontSize:16,scrollback:500,cursorBlink:false,
+        cols:this.current.columns,rows:8,fontSize:16,scrollback:500,cursorBlink:false,
         fontFamily:getComputedStyle(this).getPropertyValue('--mono').trim(),
         theme:{background:'#193549',foreground:'#fff',cursor:'#ffc600',yellow:'#ffc600'}
       })
@@ -98,19 +99,20 @@ class EsTerminal extends HTMLElement {
   fit() {
     const cell = this.term.renderer.getMetrics().width
     const cols = Math.max(10,Math.floor(this.clientWidth / cell))
+    const changed = cols !== this.term.cols
     this.term.resize(cols,Number(getComputedStyle(this).getPropertyValue('--rows')))
+    if (changed) dispatch({type:'resize',columns:cols})
     this.paint()
   }
 
   paint() {
-    const {output,line,cursor,busy} = this.current
+    const {output,line,prefix,columns,row,column,busy} = this.current
     const {cols,rows} = this.term
+    // Wait for Elm to position the editor at the new width.
+    if (cols !== columns) return
     // Fresh runs clear scrollback. No program output can issue VT commands.
     const safe = output.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,'�').replaceAll('\n','\r\n')
-    const prefix = 'es > '
     const full = prefix + line
-    const row = Math.floor((prefix.length+cursor)/cols)
-    const column = (prefix.length+cursor)%cols
     const start = Math.max(0,row-rows+1)
     const end = Math.min(start+rows-1,Math.floor(full.length/cols))
     let buffer = '\x1b[3J\x1b[2J\x1b[H'+safe+'\r\n\r\n'

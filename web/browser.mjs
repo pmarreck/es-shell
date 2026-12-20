@@ -196,6 +196,12 @@ try{
      await click('reset')
    }
    await js('document.querySelector("#source").focus()')
+   await dom('Input.insertText',{text:"echo 'café'"})
+   await press('ArrowLeft','!')
+   await click('run')
+   assert.equal(await output(),'café!')
+   await click('reset')
+   await js('document.querySelector("#source").focus()')
    await dom('Input.insertText',{text:"echo "+'a'.repeat(4096)})
    await click('run')
    assert.match(await output(),/4096 UTF-8 bytes/, 'Refuse oversized pastes in full')
@@ -325,6 +331,7 @@ async function checkDisclosure(js,dom,width) {
   }
   assert.equal(await js('document.querySelector("#licenses").open'),true)
   assert.match(await js('document.querySelector("#licenses pre").innerText'),/elm\/browser 1\./)
+  assert.match(await js('document.querySelector("#licenses pre").innerText'),/LineEditor v1\s+MIT License\s+Copyright \(c\) 2025 Peter Marreck/)
   if(width<600) {
     await dom('Emulation.setTouchEmulationEnabled',{enabled:true})
     await dom('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
@@ -370,21 +377,47 @@ async function checkEditing(js,dom,press,output,initial,width) {
   await press(...'echo 82 82','Enter')
   await js('window.ready')
   assert.equal(await output(),initial+'\n82 82')
-  await press(...'echo axc','ArrowLeft','ArrowUp','ArrowDown','Backspace','Delete')
-  await js(`(() => {
+  await press(...'echo axc','ArrowLeft','ArrowUp')
+  await js('window.ready')
+  assert.equal(await js('document.querySelector("#tty").current.line'),'echo 82 82')
+  await press('ArrowDown','Backspace','Delete')
+  const request=await js('document.querySelector("#state").dataset.request')
+  await js(String.raw`(() => {
     const data=new DataTransfer()
-    data.setData('text/plain','bc')
+    data.setData('text/plain','b\r\nc')
     document.activeElement.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true}))
   })()`)
+  await js('window.ready')
+  assert.equal(await js('document.querySelector("#state").dataset.request'),request,'Paste must not run es')
   await press('End','Delete','Home','Backspace','ArrowLeft','ArrowRight','Enter')
   await js('window.ready')
   assert.equal(await output(),initial+'\nabc')
+  if (width===1360) {
+    const ctrl = async key => {
+      for (const type of ['keyDown','keyUp']) {
+        await dom('Input.dispatchKeyEvent',{type,key,code:'Key'+key.toUpperCase(),modifiers:2})
+      }
+    }
+    await press(...'hi')
+    await ctrl('a')
+    await press(...'echo ')
+    await ctrl('e')
+    await press('!','Enter')
+    await js('window.ready')
+    assert.equal(await output(),initial+'\nhi!')
+  }
   if (width!==390) return
   await reset()
   const word='a'.repeat(49)
   await press(...'echo '+word,'ArrowLeft')
   await at(53)
+  const before=await js('document.querySelector("#tty").term.cols')
   await dom('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:true})
+  await js(`new Promise(resolve=>{
+    const tty=document.querySelector('#tty')
+    const fitted=()=>tty.term.cols < ${before} && tty.current.columns===tty.term.cols ? resolve() : requestAnimationFrame(fitted)
+    fitted()
+  })`)
   await at(53)
   await js('document.querySelector("#source").focus();document.querySelector("#tty textarea").focus()')
   await at(53)

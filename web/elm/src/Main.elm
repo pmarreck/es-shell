@@ -9,6 +9,7 @@ import Html.Events as Ev
 import Invocation
 import Json.Decode as D
 import Json.Encode as E
+import LineEditor
 import Run exposing (Event(..), Phase(..))
 
 
@@ -28,15 +29,11 @@ type alias Workspace =
     , drafts : Dict String String
     , phase : Phase
     , request : Int
-    , prompt : EsPrompt.Editor
+    , prompt : LineEditor.Editor
+    , columns : Int
     , options : Invocation.Options
     , copy : String
     }
-
-
-emptyLine : EsPrompt.Editor
-emptyLine =
-    EsPrompt.empty
 
 
 type Model
@@ -86,7 +83,8 @@ init flags =
                 , drafts = Dict.empty
                 , phase = Loading
                 , request = 0
-                , prompt = emptyLine
+                , prompt = EsPrompt.empty
+                , columns = 32
                 , options = Invocation.defaults
                 , copy = "Copy code"
                 }
@@ -138,7 +136,7 @@ run command model =
 
 change : Script -> Workspace -> ( Model, Cmd Msg )
 change script model =
-    run "" { model | current = script, prompt = emptyLine, options = Invocation.defaults }
+    run "" { model | current = script, prompt = EsPrompt.empty, options = Invocation.defaults }
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -246,12 +244,15 @@ receive event model =
             else
                 ( WorkspaceReady { model | copy = "Press Ctrl/Cmd+C" }, effect "selectText" request "" )
 
+        Resized columns ->
+            ( WorkspaceReady { model | columns = columns }, Cmd.none )
+
         Paste data ->
             if model.phase == Running || model.phase == Loading then
                 ( WorkspaceReady model, Cmd.none )
 
             else
-                ( WorkspaceReady { model | prompt = EsPrompt.paste data model.prompt }, Cmd.none )
+                ( WorkspaceReady { model | prompt = LineEditor.paste data model.prompt }, Cmd.none )
 
         Keys chunk ->
             if model.phase == Running || model.phase == Loading then
@@ -396,14 +397,21 @@ screen model =
 
         line : { text : String, cursor : Int }
         line =
-            EsPrompt.snapshot model.prompt
+            LineEditor.snapshot model.prompt
+
+        position : { row : Int, column : Int }
+        position =
+            LineEditor.position { columns = model.columns, prefix = String.length EsPrompt.prefix } model.prompt
 
         frame : E.Value
         frame =
             E.object
                 [ ( "output", E.string output )
                 , ( "line", E.string line.text )
-                , ( "cursor", E.int line.cursor )
+                , ( "prefix", E.string EsPrompt.prefix )
+                , ( "columns", E.int model.columns )
+                , ( "row", E.int position.row )
+                , ( "column", E.int position.column )
                 , ( "busy", E.bool (model.phase == Running || model.phase == Loading) )
                 ]
     in
