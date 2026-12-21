@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 
-const [, , interpreter, out, elm, editorLicense] = process.argv
+const [, , interpreter, out, elm, sharedLicense, renderer] = process.argv
 const read = file => fs.readFileSync(file, 'utf8')
 const md = read('README.md')
 const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -53,13 +53,14 @@ const pieces = {
   INSTALL:md.match(/^## (Run it on .+)$/m)[1], BUILD:escape(block('sh')),
   LICENSE:escape([
     read('COPYING'),read('package/LICENSE'),read('web/Ghostty-LICENSE'),
-    'LineEditor v1',read(editorLicense),read(elm+'/licenses'),read(interpreter+'/licenses')
+    'Ghostty adapter v1 and LineEditor v1',read(sharedLicense),read(elm+'/licenses'),read(interpreter+'/licenses')
   ].join('\n')),
   GHOSTTY:read('package/dist/ghostty-web.umd.cjs'),
+  RENDERER:read(renderer),
   WORKER:Buffer.concat([fs.readFileSync(interpreter+'/es.js'),Buffer.from('\n'+read('web/worker.js'))]).toString('base64'),
   SESSION:read('web/session.js'), APP:read('web/app.js')
 }
-for (const key of ['WORKER','GHOSTTY','ELM','SESSION','APP']) assert.doesNotMatch(pieces[key],/<\/script/i)
+for (const key of ['WORKER','GHOSTTY','RENDERER','ELM','SESSION','APP']) assert.doesNotMatch(pieces[key],/<\/script/i)
 const html = read('web/page.html').replace(/@@([A-Z]+)@@/g,(_,key)=>{
   assert.ok(Object.hasOwn(pieces,key),key)
   return pieces[key]

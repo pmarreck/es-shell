@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-:root{--ink:#112a3a;--accent:#07675e;--gold:#ffc600;--mono:"Berkeley Mono",ui-monospace,monospace}
+:root{--ink:#112a3a;--accent:#07675e;--gold:#ffc600;--mono:"Berkeley Mono", ui-monospace, monospace}
 body{background:#f7f5ed;color:var(--ink);margin:0 auto;padding:0 5vw;max-width:2880px;font:17px/1.5 system-ui,sans-serif}
 a{color:inherit;text-underline-offset:4px}
 header,footer,.row,.lead,.try{display:flex;align-items:center;justify-content:space-between;gap:14px}

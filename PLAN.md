@@ -5,9 +5,9 @@ This repository is a fork of upstream `es`; `master` is the working branch.
 
 ## Open
 
-- [ ] Replace the local Ghostty renderer and cursor pulse. Blocked until xattr_stream publishes a tested renderer revision, license and hashes. Pin it in Nix and verify the es browser checks. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a294eced2d767abe9f8987dc6087aa)
-
 ## Recently completed
+
+- [x] Adopt the published Ghostty adapter and cursor pulse. Verify scrollback, responsive row counts, editing across resize and immediate blur with the pinned renderer. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a294eced2d767abe9f8987dc6087aa, done: 2026-12-20T19:40:44.060257964-05:00)
 
 - [x] Adopt the pinned shared Elm LineEditor v1, include its MIT license and verify editing and resize through es. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a295bbfac8752594ca3628177188fa, done: 2026-12-20T18:46:56.425635481-05:00)
 

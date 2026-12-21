@@ -83,10 +83,10 @@ try{
    assert.equal(await js(`(() => {
      const tty=document.querySelector('#tty')
      const stack=getComputedStyle(tty).getPropertyValue('--mono').trim()
-     return document.fonts.status==='loaded' && stack==='"Berkeley Mono",ui-monospace,monospace'
+     return document.fonts.status==='loaded' && stack==='"Berkeley Mono", ui-monospace, monospace'
        && tty.term.options.fontFamily===stack
        && [...document.querySelectorAll('code,pre,textarea,select,input,#keys')].every(el=>
-         getComputedStyle(el).fontFamily.replaceAll(', ',',')===stack)
+         getComputedStyle(el).fontFamily.replaceAll(', ',',')===stack.replaceAll(', ',','))
    })()`),true)
    assert.equal(await js(`(() => {
      const credit=document.querySelector('footer a[href="https://usgraphics.com/products/berkeley-mono"]')
@@ -217,6 +217,9 @@ try{
    assert.equal(await execute("x = ('blue sky' clouds)\necho $#x $x(1)"),'2 blue sky')
    assert.equal(await execute("echo test > demo.txt\necho *.txt"),'demo.txt')
    assert.equal(await execute("echo *.txt"),'*.txt')
+   const transcript=Array.from({length:30},(_,i)=>'line'+i)
+   assert.equal(await execute(transcript.map(line=>'echo '+line).join('\n')),transcript.join('\n'))
+   assert.ok(await js('document.querySelector("#tty").term.wasmTerm.getScrollbackLength()')>0)
    assert.match(await execute('no-such-command'),/not found|cannot|No such/i)
    assert.equal(await execute("echo recovered"),'recovered')
    assert.match(await execute('while {true} {echo abcdefghi}'),/limit/i)
@@ -331,7 +334,7 @@ async function checkDisclosure(js,dom,width) {
   }
   assert.equal(await js('document.querySelector("#licenses").open'),true)
   assert.match(await js('document.querySelector("#licenses pre").innerText'),/elm\/browser 1\./)
-  assert.match(await js('document.querySelector("#licenses pre").innerText'),/LineEditor v1\s+MIT License\s+Copyright \(c\) 2025 Peter Marreck/)
+  assert.match(await js('document.querySelector("#licenses pre").innerText'),/Ghostty adapter v1 and LineEditor v1\s+MIT License\s+Copyright \(c\) 2025 Peter Marreck/)
   if(width<600) {
     await dom('Emulation.setTouchEmulationEnabled',{enabled:true})
     await dom('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
@@ -405,6 +408,21 @@ async function checkEditing(js,dom,press,output,initial,width) {
     await press('!','Enter')
     await js('window.ready')
     assert.equal(await output(),initial+'\nhi!')
+    await reset()
+    await press(...'echo 82 2','ArrowLeft')
+    for (const [wide,rows] of [[1700,12],[3440,18],[width,8]]) {
+      await dom('Emulation.setDeviceMetricsOverride',{width:wide,height:900,deviceScaleFactor:1,mobile:false})
+      await js(`new Promise(resolve=>{
+        const tty=document.querySelector('#tty')
+        const fitted=()=>tty.term.rows===${rows} && tty.current.columns===tty.term.cols ? resolve() : requestAnimationFrame(fitted)
+        fitted()
+      })`)
+      await at(8)
+      assert.equal(await js('document.querySelectorAll("#tty canvas").length'),1)
+    }
+    await press('8','Enter')
+    await js('window.ready')
+    assert.equal(await output(),initial+'\n82 82')
   }
   if (width!==390) return
   await reset()

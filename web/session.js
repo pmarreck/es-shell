@@ -18,93 +18,64 @@ class EsTerminal extends HTMLElement {
     try {
       await Promise.all([GhosttyWeb.init(),document.fonts.ready])
       if (!this.isConnected) return
-      this.listeners = new AbortController()
-      this.addEventListener('paste',event=>{
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        const data = event.clipboardData?.getData('text/plain')
-        if (data && !this.current.busy) dispatch({type:'paste',data:data.slice(0,4096)})
-      },{capture:true,signal:this.listeners.signal})
-      const term = this.term = new GhosttyWeb.Terminal({
-        cols:this.current.columns,rows:8,fontSize:16,scrollback:500,cursorBlink:false,
-        fontFamily:getComputedStyle(this).getPropertyValue('--mono').trim(),
-        theme:{background:'#193549',foreground:'#fff',cursor:'#ffc600',yellow:'#ffc600'}
-      })
-      // open() would focus twice, including once on a deferred timer.
-      const focus = term.focus
-      term.focus = () => {}
-      try { term.open(this) } finally { term.focus = focus }
-      this.installCursor()
-      this.setAttribute('aria-label','es command prompt')
-      this.querySelector('textarea').setAttribute('aria-label','Enter one es command')
-      this.input = term.onData(data=>{
-        if (!this.current.busy) dispatch({type:'keys',data})
-      })
-      this.observer = new ResizeObserver(()=>this.fit())
-      this.observer.observe(this)
-      this.fit()
+      this.mount()
       dispatch({type:'ready'})
     } catch {
-      dispatch({type:'offline',message:'Terminal unavailable. Reload the page or run es locally.'})
+      this.unavailable()
     }
   }
 
-  // Ghostty 0.4 calls this pass only when the cursor is visible. Repaint the
-  // bare cell first so consecutive frames don't accumulate layers of gold.
-  installCursor() {
-    const renderer = this.term.renderer
-    const block = renderer.renderCursor.bind(renderer)
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  unavailable() {
+    this.dispose()
+    dispatch({type:'offline',message:'Terminal unavailable. Reload the page or run es locally.'})
+  }
+
+  get rows() {
+    return Number(getComputedStyle(this).getPropertyValue('--rows'))
+  }
+
+  mount() {
+    const focused = this.contains(document.activeElement)
+    this.dispose()
+    const term = this.term = new GhosttyWeb.Terminal({
+      cols:this.current.columns,rows:this.rows,fontSize:16,scrollback:500,
+      fontFamily:ghosttyFont,cursorBlink:false,
+      theme:{background:'#193549',foreground:'#fff',cursor:'#ffc600',cursorAccent:'#193549',yellow:'#ffc600'}
+    })
+    this.adapter = openGhostty(term,this,{
+      label:'es command prompt',minCols:10,maxCols:1024,
+      onFit:columns=>dispatch({type:'resize',columns}),
+      onData:data=>{
+        if (!this.current.busy) dispatch({type:'keys',data})
+      },
+      onPaste:data=>{
+        if (data && !this.current.busy) dispatch({type:'paste',data:data.slice(0,4096)})
+      }
+    })
+    const keyboard = this.querySelector('textarea')
+    keyboard.setAttribute('aria-label','Enter one es command')
+    this.listeners = new AbortController()
     const options = {signal:this.listeners.signal}
-    let since = 0, active = false, lastX = -1, lastY = -1
-    const sync = () => {
-      active = !motion.matches && !document.hidden && document.hasFocus() && this.matches(':focus-within')
-      since = performance.now()
-      // A background tab may receive no more animation frames after blur.
-      if (!active && renderer.currentBuffer) {
-        renderer.render(renderer.currentBuffer,false,this.term.viewportY,this.term,this.term.scrollbarOpacity)
+    // The shared adapter fits columns and fixes rows at open. Only rebuild
+    // at height breakpoints. Elm keeps the draft, history and transcript.
+    window.addEventListener('resize',()=>{
+      if (this.rows !== term.rows) {
+        try { this.mount() } catch { this.unavailable() }
       }
+    },options)
+    // Flush the adapter's steady cursor before a background tab stops painting.
+    const flush = () => {
+      const r = term.renderer
+      if (r.currentBuffer) r.render(r.currentBuffer,false,term.viewportY,term,term.scrollbarOpacity)
     }
-    for (const [target,event] of [[this,'focusin'],[this,'focusout'],[window,'focus'],
-      [window,'blur'],[document,'visibilitychange'],[motion,'change']]) {
-      target.addEventListener(event,sync,options)
-    }
-    sync()
-    renderer.renderCursor = (x,y) => {
-      const now = performance.now()
-      if (lastX!==x || lastY!==y) {
-        since=now
-        lastX=x
-        lastY=y
-      }
-      const u=active ? Math.abs(1-((now-since)%1000)/500) : 1
-      const strength=u*u*(3-2*u)
-      const cell=renderer.currentBuffer.getLine(y)?.[x]
-      if (!cell) return block(x,y)
-      const ctx=renderer.ctx
-      const {width,height}=renderer.getMetrics()
-      ctx.save()
-      ctx.fillStyle='#193549'
-      ctx.fillRect(x*width,y*height,width,height)
-      renderer.renderCellBackground(cell,x,y)
-      renderer.renderCellText(cell,x,y)
-      ctx.globalAlpha=strength
-      block(x,y)
-      // Keep the character under the insertion point legible on the block.
-      renderer.renderCellText({...cell,fg_r:25,fg_g:53,fg_b:73},x,y)
-      ctx.restore()
-    }
-  }
-
-  fit() {
-    const cell = this.term.renderer.getMetrics().width
-    const cols = Math.max(10,Math.floor(this.clientWidth / cell))
-    const changed = cols !== this.term.cols
-    this.term.resize(cols,Number(getComputedStyle(this).getPropertyValue('--rows')))
-    if (changed) dispatch({type:'resize',columns:cols})
+    window.addEventListener('blur',flush,options)
+    document.addEventListener('visibilitychange',flush,options)
     this.paint()
+    if (focused) keyboard.focus({preventScroll:true})
   }
 
+  // Write the transcript directly to keep scrollback and long Unicode output.
+  // The adapter's compact frame API only displays the visible rows.
   paint() {
     const {output,line,prefix,columns,row,column,busy} = this.current
     const {cols,rows} = this.term
@@ -137,10 +108,10 @@ class EsTerminal extends HTMLElement {
   disconnectedCallback() { this.dispose() }
 
   dispose() {
-    this.observer?.disconnect()
     this.listeners?.abort()
-    this.input?.dispose()
-    this.term?.dispose()
+    if (this.adapter) this.adapter.dispose()
+    else this.term?.dispose()
+    this.adapter = null
     this.term = null
   }
 }
