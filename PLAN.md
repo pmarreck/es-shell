@@ -7,6 +7,8 @@ This repository is a fork of upstream `es`; `master` is the working branch.
 
 ## Recently completed
 
+- [x] Pin the corrected Ghostty renderer and check stale cells, glyph rendering and fractional scales with the shared Chromium tests. (impact: 5, exposure: 10, upfront: 1, carrying: 1, id: 01a2961542d079faa65a5ec2334a231b, done: 2026-12-20T20:14:36.838527470-05:00)
+
 - [x] Adopt the published Ghostty adapter and cursor pulse. Verify scrollback, responsive row counts, editing across resize and immediate blur with the pinned renderer. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a294eced2d767abe9f8987dc6087aa, done: 2026-12-20T19:40:44.060257964-05:00)
 
 - [x] Adopt the pinned shared Elm LineEditor v1, include its MIT license and verify editing and resize through es. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a295bbfac8752594ca3628177188fa, done: 2026-12-20T18:46:56.425635481-05:00)

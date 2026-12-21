@@ -2,7 +2,7 @@
 let
   interpreter = import ./interpreter.nix { inherit pkgs es; };
   editorRev = "e847b1792e4ebeab56bbdd3c4432c43632c28b23";
-  rendererRev = "2a8de03c5ae2be483050ce973470c8e43b057d2c";
+  rendererRev = "9bc6368c499c60d5c1f307ad6afacb800ba555a2";
   sharedUrl = rev: "https://raw.githubusercontent.com/pmarreck/xattr_stream/${rev}/web/shared/ghostty/v1";
   elmInputs = {
     inherit pkgs;
@@ -13,7 +13,15 @@ let
   };
   renderer = pkgs.fetchurl {
     url = "${sharedUrl rendererRev}/ghostty.mjs";
-    hash = "sha256-3CG7IXtkSqONn3oQ4/4rXpOmhl3Pca7pR+JGvHASpv8=";
+    hash = "sha256-4sC0jIh7OLUTU6kNE2cW43DKs7nJf4/pnHjfZ3X5mZI=";
+  };
+  frames = pkgs.fetchurl {
+    url = "${sharedUrl rendererRev}/frames.mjs";
+    hash = "sha256-aIaC/F1UfAqbbsEfs9tyN+wVppqRdd6cUPbwopE0Ick=";
+  };
+  rendererCheck = pkgs.fetchurl {
+    url = "${sharedUrl rendererRev}/renderer-check.mjs";
+    hash = "sha256-VTvg0TzjEjCL4CJZ9m3s5yh2IRkfZhgj972G3AmzjqM=";
   };
   # Both revisions carry the same MIT notice.
   sharedLicense = pkgs.fetchurl {
@@ -51,8 +59,14 @@ let
     FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
   } ''
     export HOME="$TMPDIR" IN_NIX_SANDBOX=1
+    # Keep the same checked driver available for testing the public URL.
+    mkdir "$out"
+    cp ${./browser.mjs} "$out/browser.mjs"
+    cp ${renderer} "$out/ghostty.mjs"
+    cp ${frames} "$out/frames.mjs"
+    cp ${rendererCheck} "$out/renderer-check.mjs"
+    cp ${sharedLicense} "$out/LICENSE"
     cd ${site}
-    timeout 180 node ${./browser.mjs}
-    touch "$out"
+    timeout 180 node "$out/browser.mjs"
   '';
 in { inherit site browser elm; }

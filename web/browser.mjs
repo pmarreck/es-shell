@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {verifyRenderer} from './renderer-check.mjs'
 const profile=fs.mkdtempSync(path.join(process.env.TMPDIR, 'es-check-'))
 const p=spawn('chromium',[...(process.env.IN_NIX_SANDBOX ? ['--no-sandbox'] : []),'--headless','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-pipe','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','ignore','pipe','pipe']})
 let loaded, id=0,buf=''
@@ -283,6 +284,12 @@ try{
  assert.match(await js('document.querySelector("#output").textContent'),/Invalid response/)
  await js('window.Worker=window.realWorker;edit("echo healthy");document.querySelector("#run").click();window.ready')
  assert.equal(await js('document.querySelector("#output").textContent'),'healthy')
+ // Exercise fresh mounts and compare the glyph under the block to the same
+ // font at the actual pixel boundaries, including fractional scaling.
+ for (const deviceScaleFactor of [1,1.25,2]) {
+   await dom('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor,mobile:false})
+   await verifyRenderer(js)
+ }
  await dom('Page.addScriptToEvaluateOnNewDocument',{source:'window.Worker=class {constructor(){throw Error("blocked")}}'})
  await visit('?blocked')
  await js(`new Promise(resolve=>{
